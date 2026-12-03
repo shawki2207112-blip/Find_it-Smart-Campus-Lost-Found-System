@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Post item - FindIt</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="navbar"></div>
+<main class="container py-4">
+    <div id="alerts"></div>
+<h3>Report a lost or found item</h3>
+<div class="card"><div class="card-body"><form id="form">
+        <div class="mb-3">
+            <label class="form-label">Type</label>
+            <select id="type" class="form-select" required>
+                <option value="LOST">I lost something</option>
+                <option value="FOUND">I found something</option>
+            </select>
+        </div>
+        <div class="mb-3"><label class="form-label">Title</label>
+            <input id="title" class="form-control" maxlength="150" required></div>
+        <div class="mb-3"><label class="form-label">Description (colour, brand, marks...)</label>
+            <textarea id="description" class="form-control" rows="3" maxlength="2000" required></textarea></div>
+        <div class="row">
+            <div class="col-md-4 mb-3"><label class="form-label">Category</label>
+                <select id="categoryId" class="form-select" required></select></div>
+            <div class="col-md-4 mb-3"><label class="form-label">Location</label>
+                <input id="location" class="form-control" maxlength="150" required></div>
+            <div class="col-md-4 mb-3"><label class="form-label">Date lost / found</label>
+                <input id="eventDate" type="date" class="form-control" required></div>
+        </div>
+        <div class="mb-3"><label class="form-label">Photo reference (URL, optional)</label>
+            <input id="photoRef" class="form-control" maxlength="500"></div>
+
+    <button class="btn btn-primary">Submit report</button>
+</form></div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/navbar.js"></script>
+<script>
+if (!Auth.require('ROLE_STUDENT')) throw new Error('redirect');
+UI.fillCategories('categoryId', false).catch(UI.error);
+document.getElementById('eventDate').max = new Date().toISOString().slice(0, 10);
+document.getElementById('form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const photo = document.getElementById('photoRef').value.trim();
+    try {
+        await Api.post('/api/items', {
+            type: document.getElementById('type').value,
+            title: document.getElementById('title').value,
+            description: document.getElementById('description').value,
+            categoryId: Number(document.getElementById('categoryId').value),
+            location: document.getElementById('location').value,
+            eventDate: document.getElementById('eventDate').value,
+            photoRef: photo === '' ? null : photo
+        });
+        window.location.href = '/student/my-items.html';
+    } catch (err) {
+        UI.error(err);
+    }
+});
+</script>
+</body>
+</html>
