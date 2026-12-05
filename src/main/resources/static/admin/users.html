@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Users - FindIt</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="navbar"></div>
+<main class="container py-4">
+    <div id="alerts"></div>
+<h3>User management</h3>
+<table class="table table-striped bg-white align-middle">
+    <thead><tr><th>Name</th><th>Email</th><th>Roles</th><th>Enabled</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+</table>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/navbar.js"></script>
+<script>
+if (!Auth.require('ROLE_ADMIN')) throw new Error('redirect');
+const ROLES = ['ROLE_STUDENT', 'ROLE_SECURITY_STAFF', 'ROLE_ADMIN'];
+async function load() {
+    try {
+        const users = await Api.get('/api/admin/users');
+        document.getElementById('rows').innerHTML = users.map(u => '<tr><td>' + UI.esc(u.fullName) + '</td><td>' + UI.esc(u.email) + '</td><td>'
+            + ROLES.map(r => '<label class="me-2 small"><input type="checkbox" class="role-' + u.id + '" value="' + r + '"'
+                + (u.roles.includes(r) ? ' checked' : '') + '> ' + r.replace('ROLE_', '') + '</label>').join('')
+            + '</td><td>' + (u.enabled ? 'yes' : 'no') + '</td><td>'
+            + '<button class="btn btn-sm btn-primary me-1" onclick="saveRoles(' + u.id + ')">Save roles</button>'
+            + '<button class="btn btn-sm btn-outline-secondary me-1" onclick="toggle(' + u.id + ',' + !u.enabled + ')">' + (u.enabled ? 'Disable' : 'Enable') + '</button>'
+            + '<button class="btn btn-sm btn-outline-danger" onclick="removeUser(' + u.id + ')">Delete</button></td></tr>').join('');
+    } catch (err) {
+        UI.error(err);
+    }
+}
+async function saveRoles(id) {
+    const roles = [...document.querySelectorAll('.role-' + id + ':checked')].map(c => c.value);
+    try { await Api.put('/api/admin/users/' + id + '/roles', {roles}); UI.alert('Roles updated', 'success'); load(); } catch (err) { UI.error(err); }
+}
+async function toggle(id, enabled) {
+    try { await Api.put('/api/admin/users/' + id + '/enabled', {enabled}); load(); } catch (err) { UI.error(err); }
+}
+async function removeUser(id) {
+    if (!confirm('Delete this user?')) return;
+    try { await Api.del('/api/admin/users/' + id); load(); } catch (err) { UI.error(err); }
+}
+load();
+</script>
+</body>
+</html>
